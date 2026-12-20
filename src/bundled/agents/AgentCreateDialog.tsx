@@ -377,7 +377,11 @@ export function AgentCreateDialog({
         ? agent.config
         : (migration(item)?.config ?? startingConfig(item));
     return proposed.instructions !== undefined && item?.adopt
-      ? item.adopt({ instructions: proposed.instructions }, config)
+      ? item.adopt(
+          { instructions: proposed.instructions },
+          config,
+          item.key === agent.type ? "update" : undefined,
+        )
       : config;
   };
   const [config, setConfig] = useState(() => seed(type));

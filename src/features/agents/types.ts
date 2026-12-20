@@ -1184,8 +1184,9 @@ export type AgentType<Config = unknown> = {
     attention?: Readonly<Record<string, AttentionValue>>;
   }>;
   /** A brought-over agent's config: `config` from `defaults` with whatever of
-   * `carry` the type has a place for. Without it, all of `carry` stays behind. */
-  adopt?(carry: Carry, config: Config): Config;
+   * `carry` the type has a place for. Only an instructions edit on the same
+   * agent and type uses its current config and passes `"update"`. */
+  adopt?(carry: Carry, config: Config, mode?: "update"): Config;
   /** Recognize a published catalog runtime and seed this type's import draft.
    * Return undefined when its runtime/provider cannot be preserved by this type. */
   importShared?(source: {

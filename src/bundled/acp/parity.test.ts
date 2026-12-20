@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG } from "./config";
+import { approve, DEFAULT_CONFIG, launch, UNCONFIRMED } from "./config";
 import { launchKey, modelCache, picks } from "./models";
 import { pickFor, threadIn } from "./runtime";
 import { localSessions } from "./sessions";
@@ -87,6 +87,25 @@ describe("turn picks", () => {
 });
 
 describe("synced settings", () => {
+  it("keeps only local approval and drops it on a synced preset change", async () => {
+    const local = await approve({ ...DEFAULT_CONFIG, command: "example-acp" });
+    const settings = {
+      model: "m",
+      effort: "high",
+      scope: "channel",
+      approval: "foreign",
+      command: "other",
+    };
+    const merged = withSyncedSettings(local, settings);
+    expect(merged.approval).toBe(local.approval);
+    expect(merged.command).toBe(local.command);
+    const switched = withSyncedSettings(local, {
+      ...settings,
+      preset: "cursor",
+    });
+    expect(await launch(switched)).toEqual({ error: UNCONFIRMED });
+  });
+
   it("round-trips preset, model, effort and scope and never the launch", () => {
     const value = {
       ...launched,

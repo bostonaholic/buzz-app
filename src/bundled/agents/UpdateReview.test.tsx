@@ -11,6 +11,7 @@ import type {
   AgentViewProps,
   RegisteredAgentType,
 } from "../../features/agents/service";
+import { adopt, approve, DEFAULT_CONFIG } from "../acp/config";
 import { UpdateReview } from "./UpdateReview";
 import { noAvatarSources } from "../../features/agents/avatar-testing";
 
@@ -61,6 +62,10 @@ function fixture(
   change: Partial<AgentUpdateRequest>,
   waiting = false,
   agentState?: Partial<Agent>,
+  harness: ReturnType<typeof kind> | RegisteredAgentType = kind(
+    "test/echo",
+    "Echo",
+  ),
 ) {
   const request: AgentUpdateRequest = {
     id: "draft",
@@ -83,7 +88,7 @@ function fixture(
     for (const listener of listeners) listener();
   };
   const types = [
-    kind("test/echo", "Echo"),
+    harness,
     kind("test/other", "Other"),
   ] as unknown as readonly RegisteredAgentType[];
   const agent = {
@@ -145,6 +150,33 @@ it("edits the agent's settings with the proposed changes and saves what the owne
       picture: "https://example.test/child.png",
       config: { reply: "Review PRs.", model: "large" },
     }),
+  );
+});
+
+it("keeps the confirmed ACP launch when saving proposed instructions", async () => {
+  const config = await approve({ ...DEFAULT_CONFIG, command: "example-acp" });
+  const type = "buzz.acp/acp";
+  const agents = fixture(
+    { agentType: type, instructions: "Review PRs." },
+    false,
+    { type, config },
+    {
+      key: type,
+      title: "ACP",
+      adopt,
+      defaults: () => ({ config: DEFAULT_CONFIG }),
+    } as unknown as RegisteredAgentType,
+  );
+  await userEvent
+    .setup()
+    .click(await screen.findByRole("button", { name: "Save changes" }));
+  await waitFor(() =>
+    expect(agents.approveUpdate).toHaveBeenCalledWith(
+      "draft",
+      expect.objectContaining({
+        config: { ...config, instructions: "Review PRs." },
+      }),
+    ),
   );
 });
 

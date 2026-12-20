@@ -24,9 +24,11 @@ export const syncedSettings = (config: Config) =>
 export const withSyncedSettings = (
   config: Config,
   settings: Readonly<Record<string, string>>,
-): Config =>
-  ({
+): Config => {
+  const merged = {
     ...config,
     ...syncedSettings(DEFAULT_CONFIG),
     ...pickSettings(syncedSettingsSchema, settings),
-  }) as Config;
+  } as Config;
+  return merged.preset === config.preset ? merged : { ...merged, approval: "" };
+};
